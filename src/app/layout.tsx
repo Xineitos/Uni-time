@@ -6,9 +6,14 @@ const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
   title: "Uni Time",
-  description: "See each UTech class's time, room and format at a glance.",
+  description: "Your UTech timetable, plus who's in class and who's free right now.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f6f1" }, { media: "(prefers-color-scheme: dark)", color: "#0e1613" }],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

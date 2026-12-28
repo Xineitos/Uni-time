@@ -1,156 +1,98 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import * as cloud from "@/lib/cloud";
+import type { Friend } from "@/lib/cloud";
+import { removeFriend } from "@/lib/cloud";
+import type { FriendList } from "@/lib/friends";
+import { useNow } from "@/lib/now";
+import { go } from "@/lib/route";
+import { groupByStatus, statusAt, type Status } from "@/lib/status";
 import type { ClassSession } from "@/lib/types";
+import { AddFriends } from "./AddFriends";
 import { Compare } from "./Compare";
+import { Schedule } from "./Schedule";
+import { NowCard, StatusRow } from "./Status";
 
-export function Friends({ uid, mine, hasName, invite, onInviteDone }: {
-  uid: string; mine: ClassSession[]; hasName: boolean; invite: string | null; onInviteDone: () => void;
+export function Friends({ uid, mine, hasName, invite, list, view, detail, onInviteDone }: {
+  uid: string; mine: ClassSession[]; hasName: boolean; invite: string | null; list: FriendList; view: string; detail?: string; onInviteDone: () => void;
 }) {
-  const [friends, setFriends] = useState<cloud.Friend[] | null>(null);
-  const [error, setError] = useState("");
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [term, setTerm] = useState("");
-  const [found, setFound] = useState<cloud.Person[] | null>(null);
-  const [inviter, setInviter] = useState<cloud.Person | null>(null);
-  const [link, setLink] = useState("");
-  const [copied, setCopied] = useState(false);
+  const { friends, error, act } = list;
+  const accepted = (friends ?? []).filter((f) => f.status === "accepted");
+  const requests = (friends ?? []).filter((f) => f.status === "incoming").length;
+  const friend = accepted.find((f) => f.id === view);
+  const tab = view === "free" || view === "add" ? view : "now";
+  const problem = error && <p className="error" role="alert">{error}</p>;
 
-  const refresh = useCallback(async () => {
-    try {
-      setFriends(await cloud.loadFriends(uid));
-    } catch {
-      setError("Your friends couldn't be loaded. Check your connection and refresh the page.");
-    }
-  }, [uid]);
-
-  useEffect(() => {
-    let live = true;
-    const load = () => cloud.loadFriends(uid).then(
-      (f) => { if (live) setFriends(f); },
-      () => { if (live) setError("Your friends couldn't be loaded. Check your connection and refresh the page."); },
-    );
-    load();
-    cloud.myInviteLink(uid).then((l) => { if (live) setLink(l); }, () => {});
-    // Picks up requests that were accepted while this page was in the background.
-    window.addEventListener("focus", load);
-    return () => { live = false; window.removeEventListener("focus", load); };
-  }, [uid]);
-
-  useEffect(() => {
-    if (!invite) return;
-    let live = true;
-    cloud.personForInvite(invite).then(
-      ([p]) => {
-        if (!live) return;
-        if (p && p.id !== uid) setInviter(p);
-        else if (!p) setError("That invite link doesn't work. Ask your friend for a new one.");
-      },
-      () => { if (live) setError("That invite link doesn't work. Ask your friend for a new one."); },
-    );
-    return () => { live = false; };
-  }, [invite, uid]);
-
-  async function act(work: () => Promise<unknown>) {
-    setError("");
-    try {
-      await work();
-      await refresh();
-    } catch {
-      setError("That didn't work. Check your connection and try again.");
-    }
-  }
-  function search(e: FormEvent) {
-    e.preventDefault();
-    act(async () => setFound(await cloud.searchPeople(term)));
-  }
-
-  const by = (s: cloud.Friend["status"]) => (friends ?? []).filter((f) => f.status === s);
-  const known = new Map((friends ?? []).map((f) => [f.id, f.status]));
-  const accepted = by("accepted");
-  const adding = (p: cloud.Person) =>
-    known.get(p.id) === "accepted" ? <span className="hint">Already friends</span>
-    : known.get(p.id) === "outgoing" ? <span className="hint">Request sent</span>
-    : <button className="secondary" onClick={() => act(() => cloud.requestFriend(p.id))}>{known.get(p.id) === "incoming" ? "Accept" : "Add"}<span className="sr"> {p.name}</span></button>;
-
-  return (
-    <section className="friends">
-      <h1>Friends</h1>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!hasName && <p className="error">Add your name under Edit classes so friends can recognise you.</p>}
-
-      {inviter && (
-        <div className="invite">
-          <p><strong>{inviter.name || "A student"}</strong> invited you. Once you&apos;re friends, you can see each other&apos;s timetables.</p>
-          {adding(inviter)}
-          <button className="link" onClick={() => { setInviter(null); onInviteDone(); }}>Close</button>
-        </div>
-      )}
-
-      {by("incoming").length > 0 && (
-        <div>
-          <h2>Requests</h2>
-          <ul className="people">
-            {by("incoming").map((f) => (
-              <li key={f.id}>
-                <span>{f.name}</span>
-                <button className="primary" onClick={() => act(() => cloud.acceptFriend(f.id))}>Accept<span className="sr"> {f.name}</span></button>
-                <button className="link" onClick={() => act(() => cloud.removeFriend(uid, f.id))}>Decline<span className="sr"> {f.name}</span></button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {accepted.length > 0 ? (
-        <>
-          <div>
-            <h2>Compare with</h2>
-            <ul className="people">
-              {accepted.map((f) => (
-                <li key={f.id}>
-                  <label className="check">
-                    <input type="checkbox" checked={chosen.includes(f.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, f.id] : chosen.filter((c) => c !== f.id))} />
-                    {f.name}
-                  </label>
-                  <button className="link danger" onClick={() => { if (confirm(`Remove ${f.name}? You'll stop seeing each other's timetables.`)) act(() => cloud.removeFriend(uid, f.id)); }}>
-                    Remove<span className="sr"> {f.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Compare people={[{ id: uid, name: "You", sessions: mine }, ...accepted.filter((f) => chosen.includes(f.id))]} />
-        </>
-      ) : friends && <p className="empty">No friends yet. Find someone by name or send them your invite link.</p>}
-
-      <div>
-        <h2>Add a friend</h2>
-        <form className="search" onSubmit={search}>
-          <label>Their name<input value={term} minLength={3} required onChange={(e) => setTerm(e.target.value)} /></label>
-          <button className="secondary">Search</button>
-        </form>
-        {found && (found.length ? (
-          <ul className="people">{found.map((p) => <li key={p.id}><span>{p.name}</span>{adding(p)}</li>)}</ul>
-        ) : <p className="empty">No one found. They need an account with their name on it.</p>)}
-        {link && (
-          <div className="search">
-            <label>Your invite link<input readOnly value={link} onFocus={(e) => e.target.select()} /></label>
-            <button className="secondary" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy"}</button>
-          </div>
-        )}
+  if (friend) {
+    return (
+      <div className="stack">
+        {problem}
+        <Profile
+          key={friend.id}
+          friend={friend}
+          onRemove={() => { if (confirm(`Remove ${friend.name}? You'll stop seeing each other's timetables.`)) act(() => removeFriend(uid, friend.id)); }}
+        />
       </div>
+    );
+  }
+  return (
+    <div className="stack">
+      <h1>Friends</h1>
+      <nav className="tabs" aria-label="Friends views">
+        <a href="#friends" aria-current={tab === "now" ? "page" : undefined}>Right now</a>
+        <a href="#friends/free" aria-current={tab === "free" ? "page" : undefined}>Free together</a>
+        <a href="#friends/add" aria-current={tab === "add" ? "page" : undefined}>Add{requests > 0 && <b className="badge">{requests}<span className="sr"> requests</span></b>}</a>
+      </nav>
+      {problem}
+      {tab === "add" ? <AddFriends uid={uid} hasName={hasName} invite={invite} list={list} onInviteDone={onInviteDone} />
+        : !friends ? !error && <p role="status">Loading your friends…</p>
+        : !accepted.length ? (
+          <div className="blank">
+            <h2>No friends here yet</h2>
+            <p>Add a friend to see when they&apos;re in class, when they&apos;re free, and where to find them.</p>
+            <button className="primary" onClick={() => go("friends/add")}>Add a friend</button>
+          </div>
+        ) : tab === "free" ? <Compare key={detail} uid={uid} mine={mine} friends={accepted} only={detail} />
+        : <RightNow friends={accepted} mine={mine} />}
+    </div>
+  );
+}
 
-      {by("outgoing").length > 0 && (
-        <div>
-          <h2>Waiting for them to accept</h2>
-          <ul className="people">
-            {by("outgoing").map((f) => (
-              <li key={f.id}><span>{f.name}</span><button className="link" onClick={() => act(() => cloud.removeFriend(uid, f.id))}>Cancel<span className="sr"> request to {f.name}</span></button></li>
-            ))}
+function RightNow({ friends, mine }: { friends: Friend[]; mine: ClassSession[] }) {
+  const now = useNow();
+  const me = statusAt(mine, now);
+  const { inClass, free, unknown } = groupByStatus(friends, now);
+  const together = (s: Status) =>
+    s.kind === "class" && me.kind === "class" && !!s.session.code && s.session.code === me.session.code && s.session.start === me.session.start
+    && s.session.mode === me.session.mode && s.session.room === me.session.room;
+  return (
+    <>
+      {([["In class", inClass], ["Free", free], ["No classes saved this week", unknown]] as const).map(([title, people]) => people.length > 0 && (
+        <section key={title}>
+          <h2>{title} <span className="count">{people.length}</span></h2>
+          <ul className="cards">
+            {people.map(({ person: p, status }) => <li key={p.id}><StatusRow id={p.id} name={p.name} status={status} now={now} together={together(status)} empty={!p.sessions?.length} /></li>)}
           </ul>
-        </div>
-      )}
-    </section>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Profile({ friend, onRemove }: { friend: Friend; onRemove: () => void }) {
+  const now = useNow();
+  return (
+    <>
+      <div className="title">
+        <a className="back" href="#friends">← Friends</a>
+        <h1>{friend.name}</h1>
+      </div>
+      <NowCard status={statusAt(friend.sessions, now)} now={now} />
+      {friend.sessions?.length ? (
+        <>
+          <a className="secondary as-button" href={`#friends/free/${friend.id}`}>Find time together</a>
+          <Schedule sessions={friend.sessions} />
+        </>
+      ) : <p className="empty">Their timetable will show here once they save one.</p>}
+      <button className="link danger" onClick={onRemove}>Remove friend</button>
+    </>
   );
 }

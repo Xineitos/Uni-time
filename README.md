@@ -1,6 +1,6 @@
 # Uni Time
 
-Turns a screenshot of a UTech Module Timetable into a clear day and week view, showing each class's time, room and whether it is online or in person.
+Turns a screenshot of a UTech Module Timetable into a clear day and week view, and shows which friends are in class or free right now.
 
 ## Run it
 
@@ -10,6 +10,17 @@ npm run dev
 ```
 
 Open http://localhost:3000. Other commands: `npm test`, `npm run lint`, `npm run build`.
+
+To try the friends screens with made-up people, open http://localhost:3000/?demo. It only works with `npm run dev`, and saves nothing.
+
+## Screens
+
+- **Today:** the class you're in or your next one, how long is left, and the rest of the day.
+- **Timetable:** day and week views.
+- **Friends:** who is in class, for how long, where, and until when; each friend's timetable; and times a group is free together.
+- **You:** edit classes, import a new screenshot, sign out or delete the account.
+
+`src/lib/status.ts` works out what someone is doing from their saved classes. It uses Jamaican time on every device. Someone with no classes saved this week is never shown as free, because they may just not have imported it.
 
 ## How import works
 

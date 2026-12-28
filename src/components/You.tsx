@@ -2,7 +2,41 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 
-export function Account({ email, onSignOut, onDeleted }: { email: string; onSignOut: () => void; onDeleted: () => Promise<void> }) {
+export function You({ name, email, signedIn, has, onEdit, onSignOut }: {
+  name: string; email: string; signedIn: boolean; has: boolean; onEdit: () => void; onSignOut: () => Promise<void>;
+}) {
+  return (
+    <div className="stack narrow">
+      <h1>{name || "You"}</h1>
+      <section>
+        <h2>Your timetable</h2>
+        <ul className="menu">
+          <li><button onClick={onEdit}><strong>{has ? "Edit classes" : "Type in your classes"}</strong><span>{has ? "Change your name, a room, a time or a class" : "Add them one at a time"}</span></button></li>
+          <li><a href="#import"><strong>Add a {has && "new "}screenshot</strong><span>{has ? "Replaces the timetable you have now" : "Reads your classes for you"}</span></a></li>
+        </ul>
+      </section>
+      {supabase && (
+        <section>
+          <h2>Account</h2>
+          {signedIn ? (
+            <>
+              <p>Signed in as <strong>{email}</strong></p>
+              <button className="secondary" onClick={onSignOut}>Sign out</button>
+            </>
+          ) : (
+            <>
+              <p>Your timetable is only on this device. Sign in to keep it safe and add friends.</p>
+              <a className="primary as-button" href="#friends">Sign in</a>
+            </>
+          )}
+        </section>
+      )}
+      {signedIn && <DeleteAccount email={email} onDeleted={onSignOut} />}
+    </div>
+  );
+}
+
+function DeleteAccount({ email, onDeleted }: { email: string; onDeleted: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,11 +57,7 @@ export function Account({ email, onSignOut, onDeleted }: { email: string; onSign
   }
 
   return (
-    <section className="auth">
-      <h1>Account</h1>
-      <p>Signed in as <strong>{email}</strong></p>
-      <button className="secondary" onClick={onSignOut}>Sign out</button>
-
+    <section className="danger-zone">
       <h2>Delete account</h2>
       <p>This permanently deletes your name, student ID, timetable and friends. Your friends will stop seeing your timetable straight away.</p>
       {confirming ? (

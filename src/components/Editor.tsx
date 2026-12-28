@@ -17,7 +17,40 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
   const [until, setUntil] = useState(() => addDays(weekStart(lastDate), 90));
   const [tried, setTried] = useState(false);
 
-  const change = (id: string, patch: Partial<ClassSession>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  // A timetable repeated over a semester runs to hundreds of rows, so show one week at a time. A fresh import
+  // stays in one list, where a misread class can't be missed. Rows keep the week and series they
+  // opened with; otherwise they would jump around while being edited.
+  const [origin, setOrigin] = useState(() => new Map(rows.map((r) => [r.id, {
+    week: r.date && weekStart(r.date),
+    date: r.date,
+    series: r.date && [label(r.date, { weekday: "short" }), r.start, r.end, r.code, r.title, r.activity].join("|"),
+  }])));
+  const weeks = [...new Set(rows.map((r) => origin.get(r.id)!.week))].sort();
+  const [picked, setPicked] = useState(() => weeks.find((w) => w >= weekStart(today())) ?? weeks[weeks.length - 1]);
+  const week = weeks.includes(picked) ? picked : weeks[0];
+  const [split] = useState(() => initial.sessions.length > 40);
+  const [alone, setAlone] = useState<string[]>([]);
+
+  /** Later copies of the same weekly class. */
+  const laterCopies = (id: string) => {
+    const o = origin.get(id)!;
+    return o.series ? rows.filter((r) => { const x = origin.get(r.id)!; return x.series === o.series && x.date > o.date; }).map((r) => r.id) : [];
+  };
+  const reach = (id: string) => new Set(alone.includes(id) ? [id] : [id, ...laterCopies(id)]);
+  function change(id: string, patch: Partial<ClassSession>) {
+    // A new date is only ever for this one class.
+    const ids = "date" in patch ? new Set([id]) : reach(id);
+    setRows((rs) => rs.map((r) => (ids.has(r.id) ? { ...r, ...patch } : r)));
+  }
+  function remove(id: string) {
+    const ids = reach(id);
+    setRows((rs) => rs.filter((r) => !ids.has(r.id)));
+  }
+  function add() {
+    const row = blank(week && week > weekStart(today()) ? week : week === weekStart(today()) ? today() : week || today());
+    setOrigin(new Map(origin).set(row.id, { week: week ?? weekStart(row.date), date: row.date, series: "" }));
+    setRows([...rows, row]);
+  }
   const invalid = rows.filter((r) => problemsWith(r).length).length;
 
   const [saving, setSaving] = useState(false);
@@ -25,6 +58,7 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
 
   async function save() {
     setTried(true);
+    if (invalid) setPicked(origin.get(rows.find((r) => problemsWith(r).length)!.id)!.week);
     if (invalid || !rows.length || (repeat && !until)) return;
     setSaving(true);
     setFailed(false);
@@ -54,8 +88,17 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
         </label>
       </div>
 
+      {split && weeks.length > 1 && (
+        <label className="weekpick">
+          Week
+          <select value={week} onChange={(e) => setPicked(e.target.value)}>
+            {weeks.map((w) => <option key={w} value={w}>{w ? `${label(w, { day: "numeric", month: "short" })} – ${label(addDays(w, 6), { day: "numeric", month: "short", year: "numeric" })}` : "No date"}</option>)}
+          </select>
+        </label>
+      )}
       <ul className="rows">
-        {rows.map((r) => {
+        {rows.filter((r) => !split || origin.get(r.id)!.week === week).map((r) => {
+          const later = laterCopies(r.id).length;
           const problems = problemsWith(r);
           const noRoom = !r.room && r.mode !== "online";
           return (
@@ -84,7 +127,13 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
                   <label>Activity<input value={r.activity} onChange={(e) => change(r.id, { activity: e.target.value })} /></label>
                   <label>Lecturer<input value={r.lecturer} onChange={(e) => change(r.id, { lecturer: e.target.value })} /></label>
                 </div>
-                <button className="link danger" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>Remove this class</button>
+                {later > 0 && (
+                  <label className="check">
+                    <input type="checkbox" checked={!alone.includes(r.id)} onChange={(e) => setAlone(e.target.checked ? alone.filter((a) => a !== r.id) : [...alone, r.id])} />
+                    Make the same change in the {later} later {later === 1 ? "week" : "weeks"} (not the date)
+                  </label>
+                )}
+                <button className="link danger" onClick={() => remove(r.id)}>{later > 0 && !alone.includes(r.id) ? `Remove this and ${later} later` : "Remove this class"}</button>
               </details>
               {tried && problems.length > 0 && <p className="error">{problems.join(". ")}.</p>}
               {!problems.length && noRoom && <p className="hint">No room was found. Check it against your timetable.</p>}
@@ -92,7 +141,7 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
           );
         })}
       </ul>
-      <button className="secondary" onClick={() => setRows((rs) => [...rs, blank(lastDate)])}>Add a class</button>
+      <button className="secondary" onClick={add}>Add a class</button>
 
       <div className="repeat">
         <label className="check">
@@ -104,7 +153,7 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
 
       {tried && invalid > 0 && <p className="error" role="alert">{invalid} {invalid === 1 ? "class needs" : "classes need"} fixing before you can save.</p>}
       {failed && <p className="error" role="alert">Your timetable wasn&apos;t saved. Check your connection and try again.</p>}
-      <div className="actions">
+      <div className="actions sticky">
         <button className="primary" onClick={save} disabled={!rows.length || saving}>{saving ? "Saving…" : "Save timetable"}</button>
         <button className="link" onClick={onCancel}>Cancel</button>
       </div>

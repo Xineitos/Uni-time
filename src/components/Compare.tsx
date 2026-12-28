@@ -1,50 +1,67 @@
 "use client";
 import { useState } from "react";
-import { addDays, clock, freeSlots, label, openingDate, today, weekStart } from "@/lib/schedule";
+import type { Friend } from "@/lib/cloud";
+import { useNow } from "@/lib/now";
+import { clock, freeSlots, label, openingDate, weekStart } from "@/lib/schedule";
+import { duration } from "@/lib/status";
 import type { ClassSession } from "@/lib/types";
+import { DayStrip, WeekBar } from "./DayPicker";
+import { Avatar } from "./Status";
 import { TimeGrid } from "./TimeGrid";
 
-export function Compare({ people }: { people: { id: string; name: string; sessions: ClassSession[] | null }[] }) {
+export function Compare({ uid, mine, friends, only }: { uid: string; mine: ClassSession[]; friends: Friend[]; only?: string }) {
+  const now = useNow();
+  const [chosen, setChosen] = useState<string[]>(() => (only ? [only] : friends.slice(0, 4).map((f) => f.id)));
+  const people = [{ id: uid, name: "You", sessions: mine as ClassSession[] | null }, ...friends.filter((f) => chosen.includes(f.id))];
   const [picked, setPicked] = useState<string | null>(null);
-  if (people.length < 2) return <p className="empty">Tick a friend to see your days side by side.</p>;
-
-  const date = picked ?? openingDate(people.flatMap((p) => p.sessions ?? []), today());
+  const date = picked ?? openingDate(people.flatMap((p) => p.sessions ?? []), now.date);
   const monday = weekStart(date);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const inWeek = (p: (typeof people)[number]) => (p.sessions ?? []).filter((s) => weekStart(s.date) === monday);
-  // An empty week usually means it wasn't imported, not that the person is free all week.
-  const missing = people.filter((p) => !inWeek(p).length);
-  const columns = people.map((p) => ({ key: p.id, head: p.name, sessions: (p.sessions ?? []).filter((s) => s.date === date) }));
-  const free = missing.length ? [] : freeSlots(columns.flatMap((c) => c.sessions));
+  const short = (name: string) => { const first = name.split(" ")[0]; return friends.filter((f) => f.name.split(" ")[0] === first).length > 1 ? name : first; };
+
+  // An empty week usually means it wasn't imported, not that the person is free all week, so leave them out.
+  const known = people.filter((p) => p.sessions?.some((s) => weekStart(s.date) === monday));
+  const missing = people.filter((p) => !known.includes(p)).map((p) => (p.id === uid ? "you" : p.name));
+  const on = (d: string) => known.flatMap((p) => p.sessions!.filter((s) => s.date === d));
+  const from = date === now.date ? Math.max(8 * 60, now.minute) : 8 * 60;
+  const free = known.length > 1 && date >= now.date ? freeSlots(on(date), from) : [];
 
   return (
     <div className="schedule">
-      <div className="bar">
-        <h2>{label(date, { weekday: "long", day: "numeric", month: "long" })}</h2>
-        <div className="nav">
-          <button className="secondary" aria-label="Previous week" onClick={() => setPicked(addDays(date, -7))}>←</button>
-          <button className="secondary" onClick={() => setPicked(today())}>Today</button>
-          <button className="secondary" aria-label="Next week" onClick={() => setPicked(addDays(date, 7))}>→</button>
-        </div>
-      </div>
-      <div className="strip" role="group" aria-label="Choose a day">
-        {days.map((d) => (
-          <button key={d} aria-pressed={d === date} onClick={() => setPicked(d)}>
-            <span>{label(d, { weekday: "short" })}</span><strong>{label(d, { day: "numeric" })}</strong>
-          </button>
+      <fieldset className="chips">
+        <legend>Who&apos;s meeting up?</legend>
+        {friends.map((f) => (
+          <label key={f.id}>
+            <input type="checkbox" checked={chosen.includes(f.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, f.id] : chosen.filter((c) => c !== f.id))} />
+            <Avatar id={f.id} name={f.name} />{short(f.name)}
+          </label>
         ))}
-      </div>
-      {missing.length ? (
-        <p className="hint">
-          No classes saved this week for {missing.map((p) => (p.id === people[0].id ? "you" : p.name)).join(", ")}, so shared free time can&apos;t be worked out.
-        </p>
-      ) : (
-        <p className="freelist">
-          <strong>Everyone&apos;s free:</strong> {free.length ? free.map((f) => `${clock(f.start)}–${clock(f.end)}`).join(", ") : "no shared gaps of 30 minutes or more"}
-          <span className="hint"> (8 am to 8 pm)</span>
-        </p>
+      </fieldset>
+      {people.length < 2 ? <p className="empty">Choose at least one friend.</p> : (
+        <>
+          <WeekBar date={date} today={now.date} onPick={setPicked} />
+          <DayStrip date={date} today={now.date} onPick={setPicked} count={(d) => on(d).length} />
+          <section className="slots">
+            <h2>{label(date, { weekday: "long", day: "numeric", month: "long" })}</h2>
+            {known.length < 2 ? <p className="empty">Not enough classes saved this week to compare.</p>
+              : date < now.date ? <p className="empty">This day has passed.</p>
+              : free.length ? (
+                <>
+                  <p>Everyone&apos;s free, between 08:00 and 20:00:</p>
+                  <ul>{free.map((f) => <li key={f.start}><strong>{clock(f.start)}–{clock(f.end)}</strong><span>{duration(f.end - f.start)}</span></li>)}</ul>
+                </>
+              ) : <p className="empty">No shared gaps of 30 minutes or more{date === now.date ? " left today" : ""}.</p>}
+            {missing.length > 0 && known.length > 1 && <p className="hint">Doesn&apos;t include {missing.join(", ")}: no classes saved this week.</p>}
+          </section>
+          {known.length > 0 && (
+            <TimeGrid
+              label="Timetables side by side"
+              now={now}
+              free={free}
+              columns={known.map((p) => ({ key: p.id, date, head: short(p.name), sessions: p.sessions!.filter((s) => s.date === date) }))}
+            />
+          )}
+        </>
       )}
-      <TimeGrid label="Timetables side by side" columns={columns} free={free} />
     </div>
   );
 }

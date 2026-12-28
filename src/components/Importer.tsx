@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { ParsedScreenshot } from "@/lib/parse";
 import { readScreenshots } from "@/lib/ocr";
 
-export function Importer({ onRead, onManual }: { onRead: (r: ParsedScreenshot) => void; onManual: () => void }) {
+export function Importer({ replacing, onRead, onManual }: { replacing: boolean; onRead: (r: ParsedScreenshot) => void; onManual: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -64,8 +64,9 @@ export function Importer({ onRead, onManual }: { onRead: (r: ParsedScreenshot) =
 
   return (
     <section className="importer">
-      <h1>Your UTech timetable, readable.</h1>
-      <p>Screenshot your Module Timetable from the student portal. Add more than one if it doesn&apos;t fit on a single screen.</p>
+      <h1>{replacing ? "Add a new screenshot" : "Know where to be, and who’s free."}</h1>
+      <p>Screenshot your Module Timetable from the UTech student portal. Add more than one if it doesn&apos;t fit on a single screen.</p>
+      {replacing && <p className="notice">Saving a new one replaces the timetable you have now.</p>}
       <label
         className="drop"
         aria-busy={busy}
@@ -85,7 +86,7 @@ export function Importer({ onRead, onManual }: { onRead: (r: ParsedScreenshot) =
         <span>{busy ? "This usually takes a few seconds." : "Or click to choose files. The image stays on your device."}</span>
       </label>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="link" onClick={onManual} disabled={busy}>Type my classes in instead</button>
+      <button className="link" onClick={onManual} disabled={busy}>{replacing ? "Edit my classes instead" : "Type my classes in instead"}</button>
     </section>
   );
 }

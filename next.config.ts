@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The idle badge would sit on top of the bottom navigation.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

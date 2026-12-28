@@ -11,10 +11,20 @@ export function addDays(date: string, days: number) {
   return format(d);
 }
 
-export function today() {
-  const n = new Date();
-  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+/** A point in time on campus: the date, and minutes since midnight. */
+export interface Moment { date: string; minute: number }
+
+// Class times are Jamaican times, so "now" has to be too, even on a device set to another timezone.
+const campus = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Jamaica", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+});
+
+export function campusTime(at = new Date()): Moment {
+  const part = Object.fromEntries(campus.formatToParts(at).map((p) => [p.type, p.value]));
+  return { date: `${part.year}-${part.month}-${part.day}`, minute: Number(part.hour) * 60 + Number(part.minute) };
 }
+
+export const today = () => campusTime().date;
 
 /** Monday of the week containing `date`. */
 export function weekStart(date: string) {
