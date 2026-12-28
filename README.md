@@ -19,9 +19,16 @@ Screenshots are read in the browser with tesseract.js and are never uploaded. Th
 2. `src/lib/reader.ts` finds each table row, reads it, and counts any row it could not read.
 3. `src/lib/parse.ts` turns the text into dated classes. This is the only part tied to UTech's layout.
 
-Students check the result before it is saved. Timetables are currently saved in the browser on that device only.
+Students check the result before it is saved. Without an account, a timetable stays in the browser on that device.
+
+## Accounts and friends
+
+Accounts, timetables and friendships are in Supabase. Copy `.env.example` to `.env.local` and fill it in; without it, the app runs with no Friends page.
+
+The rules for who can see what are in `supabase/migrations`. To test them against a local Supabase (needs Docker), run `npx supabase start`, set `TEST_SUPABASE_URL`, `TEST_SUPABASE_KEY` and `TEST_SUPABASE_SECRET` from `npx supabase status`, then run `npm run test:db`.
 
 ## Privacy
 
+- Signed-in students can find each other by name. Only accepted friends see a timetable.
 - A student's ID must never appear in anything another student can see.
 - Never commit a real timetable or screenshot. Tests use made-up people.

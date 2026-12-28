@@ -74,3 +74,20 @@ export function problemsWith(s: ClassSession) {
   if (!s.code && !s.title) p.push("Add the module");
   return p;
 }
+
+export interface Slot { start: number; end: number }
+
+/** Gaps, in minutes since midnight, when none of the given classes are on. */
+export function freeSlots(sessions: ClassSession[], from = 8 * 60, to = 20 * 60, shortest = 30): Slot[] {
+  const busy = sessions.map((s) => ({ start: minutes(s.start), end: minutes(s.end) })).sort((a, b) => a.start - b.start);
+  const free: Slot[] = [];
+  let at = from;
+  for (const b of [...busy, { start: to, end: to }]) {
+    const end = Math.min(b.start, to);
+    if (end - at >= shortest) free.push({ start: at, end });
+    at = Math.max(at, b.end);
+  }
+  return free;
+}
+
+export const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;

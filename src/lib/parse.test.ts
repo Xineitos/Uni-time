@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyMode, mergeSessions, parseWords, type OcrWord } from "./parse";
-import { openingDate, repeatWeekly, withLanes } from "./schedule";
+import { clock, freeSlots, openingDate, repeatWeekly, withLanes } from "./schedule";
 
 // Made-up people and classes only. This repo is public.
 const line = (y: number, cells: [number, string][]): OcrWord[] =>
@@ -59,4 +59,12 @@ describe("schedule", () => {
     const r = withLanes([a, { ...a, id: "b", start: "12:00", end: "13:00" }, { ...a, id: "c", start: "14:00", end: "15:00" }]);
     expect(r.map((x) => [x.lane, x.lanes])).toEqual([[0, 2], [1, 2], [0, 1]]);
   });
+});
+
+it("finds shared free time, ignoring gaps under 30 minutes", () => {
+  const at = (start: string, end: string) => ({ ...parseWords(page).sessions[0], start, end });
+  const text = (l: ReturnType<typeof at>[]) => freeSlots(l).map((f) => `${clock(f.start)}-${clock(f.end)}`);
+  expect(text([])).toEqual(["08:00-20:00"]);
+  expect(text([at("13:00", "13:50"), at("11:00", "12:50"), at("11:30", "12:00"), at("07:00", "09:00")])).toEqual(["09:00-11:00", "13:50-20:00"]);
+  expect(text([at("08:00", "20:30")])).toEqual([]);
 });

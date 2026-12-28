@@ -3,13 +3,13 @@
 :root {
   --bg: #f6f8f5; --surface: #fff; --ink: #14251f; --muted: #52635c; --line: #d3dcd6;
   --brand: #14352b; --on-brand: #fff;
-  --room: #fbe9a9; --room-edge: #b98900; --online: #dcebfb; --online-edge: #2a6fb5; --bad: #a92c1c;
+  --room: #fbe9a9; --room-edge: #b98900; --online: #dcebfb; --online-edge: #2a6fb5; --bad: #a92c1c; --free: #d5efdc;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0f1814; --surface: #18241f; --ink: #e9f0ec; --muted: #a2b3ab; --line: #30423a;
     --brand: #f2c230; --on-brand: #1b1a10;
-    --room: #453a12; --room-edge: #f2c230; --online: #17344f; --online-edge: #7db8f0; --bad: #ff9c8c;
+    --room: #453a12; --room-edge: #f2c230; --online: #17344f; --online-edge: #7db8f0; --bad: #ff9c8c; --free: #1d4630;
   }
 }
 @layer base {
@@ -91,3 +91,21 @@
 .col { position: relative; height: calc(var(--hour) * var(--hours)); border-left: 1px solid var(--line); background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--hour)); }
 .col article { position: absolute; overflow: hidden; margin-left: 1px; padding: .2rem .35rem; border-radius: 5px; font-size: .75rem; line-height: 1.25; }
 .col article > * { display: block; }
+.tab { padding: 0 .25rem; border-bottom: 3px solid transparent; }
+.tab[aria-pressed=true] { font-weight: 650; border-color: var(--room-edge); }
+.tools { display: flex; gap: 1.25rem; justify-content: flex-end; margin-bottom: .5rem; }
+.head { display: grid; place-items: center; min-height: 2.75rem; font-weight: 600; overflow-wrap: anywhere; text-align: center; }
+.free { position: absolute; inset-inline: 0; background: var(--free); }
+.freelist { padding: .6rem .8rem; background: var(--free); border-radius: 6px; font-variant-numeric: tabular-nums; }
+
+.auth { display: grid; gap: 1rem; max-width: 26rem; margin: 4vh auto 0; }
+.auth form { display: grid; gap: .9rem; }
+.auth label, .search label { display: grid; gap: .2rem; font-size: .85rem; font-weight: 600; }
+.friends { display: grid; gap: 1.75rem; }
+.friends > * { min-width: 0; }
+.people li { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .35rem 0; border-bottom: 1px solid var(--line); max-width: 34rem; }
+.people li > :first-child { flex: 1 1 10rem; }
+.search { display: flex; align-items: end; gap: .6rem; max-width: 34rem; margin: .5rem 0 1rem; }
+.search label { flex: 1; min-width: 0; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: 1rem; background: var(--room); border: 1px solid var(--room-edge); border-radius: 8px; }
+.invite p { flex: 1 1 16rem; }

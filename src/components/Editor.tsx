@@ -8,7 +8,7 @@ const blank = (date: string): ClassSession => ({
   id: crypto.randomUUID(), date, start: "", end: "", code: "", title: "", activity: "", room: "", lecturer: "", mode: "in-person",
 });
 
-export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetable; unread: number; onSave: (t: Timetable) => void; onCancel: () => void }) {
+export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetable; unread: number; onSave: (t: Timetable) => Promise<void>; onCancel: () => void }) {
   const [profile, setProfile] = useState(initial.profile);
   const [rows, setRows] = useState(() => (initial.sessions.length ? initial.sessions : [blank(today())]));
   const [repeat, setRepeat] = useState(false);
@@ -20,10 +20,20 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
   const change = (id: string, patch: Partial<ClassSession>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const invalid = rows.filter((r) => problemsWith(r).length).length;
 
-  function save() {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function save() {
     setTried(true);
     if (invalid || !rows.length || (repeat && !until)) return;
-    onSave({ profile, sessions: repeat ? repeatWeekly(rows, until) : mergeSessions(rows) });
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onSave({ profile, sessions: repeat ? repeatWeekly(rows, until) : mergeSessions(rows) });
+    } catch {
+      setFailed(true);
+      setSaving(false);
+    }
   }
 
   return (
@@ -37,10 +47,10 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
       )}
 
       <div className="fields">
-        <label>Your name<input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
+        <label>Your name<input maxLength={100} value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
         <label>
-          Student ID (only you see this)
-          <input inputMode="numeric" value={profile.studentId} onChange={(e) => setProfile({ ...profile, studentId: e.target.value })} />
+          Student ID (friends never see this)
+          <input inputMode="numeric" maxLength={20} value={profile.studentId} onChange={(e) => setProfile({ ...profile, studentId: e.target.value })} />
         </label>
       </div>
 
@@ -93,8 +103,9 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
       </div>
 
       {tried && invalid > 0 && <p className="error" role="alert">{invalid} {invalid === 1 ? "class needs" : "classes need"} fixing before you can save.</p>}
+      {failed && <p className="error" role="alert">Your timetable wasn&apos;t saved. Check your connection and try again.</p>}
       <div className="actions">
-        <button className="primary" onClick={save} disabled={!rows.length}>Save timetable</button>
+        <button className="primary" onClick={save} disabled={!rows.length || saving}>{saving ? "Saving…" : "Save timetable"}</button>
         <button className="link" onClick={onCancel}>Cancel</button>
       </div>
     </section>

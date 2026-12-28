@@ -1,10 +1,8 @@
 "use client";
-import { useState, type CSSProperties } from "react";
-import { addDays, label, minutes, openingDate, today, weekStart, withLanes } from "@/lib/schedule";
+import { useState } from "react";
+import { addDays, label, openingDate, today, weekStart } from "@/lib/schedule";
 import type { ClassSession } from "@/lib/types";
-
-const place = (s: ClassSession) =>
-  s.mode === "online" ? "Online" : [s.mode === "in-person" ? "In person" : "Format not set", s.room].filter(Boolean).join(", ");
+import { place, TimeGrid } from "./TimeGrid";
 
 export function Schedule({ sessions }: { sessions: ClassSession[] }) {
   const now = today();
@@ -15,10 +13,6 @@ export function Schedule({ sessions }: { sessions: ClassSession[] }) {
   const all = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const on = (d: string) => sessions.filter((s) => s.date === d);
   const days = all.filter((d, i) => i < 5 || on(d).length);
-  const inWeek = days.flatMap(on);
-  const first = Math.floor(Math.min(8 * 60, ...inWeek.map((s) => minutes(s.start))) / 60);
-  const last = Math.ceil(Math.max(17 * 60, ...inWeek.map((s) => minutes(s.end))) / 60);
-  const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const today_ = on(date).sort((a, b) => a.start.localeCompare(b.start));
 
   return (
@@ -66,38 +60,18 @@ export function Schedule({ sessions }: { sessions: ClassSession[] }) {
       ) : (
         <>
           <p className="key"><span data-mode="in-person">In person</span><span data-mode="online">Online</span></p>
-          <div className="scroll" tabIndex={0} role="region" aria-label="Week timetable">
-            <div className="grid" style={{ "--days": days.length, "--hours": hours.length } as CSSProperties}>
-              <div className="corner" />
-              {days.map((d) => (
-                <button key={d} className="dayhead" aria-current={d === now ? "date" : undefined} onClick={() => { setDate(d); setView("day"); }}>
+          <TimeGrid
+            label="Week timetable"
+            columns={days.map((d) => ({
+              key: d,
+              sessions: on(d),
+              head: (
+                <button className="dayhead" aria-current={d === now ? "date" : undefined} onClick={() => { setDate(d); setView("day"); }}>
                   {label(d, { weekday: "short", day: "numeric" })}
                 </button>
-              ))}
-              <div className="hours">{hours.map((h) => <span key={h}>{String(h).padStart(2, "0")}:00</span>)}</div>
-              {days.map((d) => (
-                <div key={d} className="col">
-                  {withLanes(on(d)).map(({ session: s, lane, lanes }) => (
-                    <article
-                      key={s.id}
-                      data-mode={s.mode}
-                      title={`${s.start}–${s.end} ${s.code} ${s.title}, ${place(s)}`}
-                      style={{
-                        top: `calc(var(--hour) * ${(minutes(s.start) - first * 60) / 60})`,
-                        height: `calc(var(--hour) * ${(minutes(s.end) - minutes(s.start)) / 60} - 2px)`,
-                        left: `${(lane / lanes) * 100}%`,
-                        width: `calc(${100 / lanes}% - 3px)`,
-                      }}
-                    >
-                      <strong>{s.code || s.title}</strong>
-                      <span>{s.mode === "online" ? "Online" : s.room || "No room"}</span>
-                      <span>{s.start}–{s.end}</span>
-                    </article>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+              ),
+            }))}
+          />
         </>
       )}
     </section>

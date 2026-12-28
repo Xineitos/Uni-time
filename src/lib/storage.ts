@@ -2,22 +2,22 @@
 import { useSyncExternalStore } from "react";
 import type { Timetable } from "./types";
 
-const KEY = "uni-time:v1";
+// Signed-in copies are kept apart, so people sharing a computer never see or upload each other's classes.
+const keyFor = (uid: string | null) => (uid ? `uni-time:v1:${uid}` : "uni-time:v1");
 const listeners = new Set<() => void>();
-let cachedRaw: string | null = null;
-let cached: Timetable | null = null;
+const cache = new Map<string, { raw: string | null; value: Timetable | null }>();
 
-function read(): Timetable | null {
-  const raw = localStorage.getItem(KEY);
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    try {
-      cached = raw ? (JSON.parse(raw) as Timetable) : null;
-    } catch {
-      cached = null;
-    }
-  }
-  return cached;
+export function readTimetable(uid: string | null): Timetable | null {
+  const key = keyFor(uid);
+  const raw = localStorage.getItem(key);
+  const hit = cache.get(key);
+  if (hit && hit.raw === raw) return hit.value;
+  let value: Timetable | null = null;
+  try {
+    value = raw ? (JSON.parse(raw) as Timetable) : null;
+  } catch {}
+  cache.set(key, { raw, value });
+  return value;
 }
 
 function subscribe(fn: () => void) {
@@ -29,12 +29,18 @@ function subscribe(fn: () => void) {
   };
 }
 
-export function saveTimetable(t: Timetable) {
-  localStorage.setItem(KEY, JSON.stringify(t));
+export function storeTimetable(uid: string | null, t: Timetable | null) {
+  if (t) localStorage.setItem(keyFor(uid), JSON.stringify(t));
+  else localStorage.removeItem(keyFor(uid));
   listeners.forEach((fn) => fn());
 }
 
-/** undefined while the page is still loading, null when nothing has been saved. */
-export function useTimetable(): Timetable | null | undefined {
-  return useSyncExternalStore<Timetable | null | undefined>(subscribe, read, () => undefined);
+/** null when nothing has been saved. Only call from components that render in the browser. */
+export function useTimetable(uid: string | null): Timetable | null {
+  return useSyncExternalStore(subscribe, () => readTimetable(uid), () => null);
+}
+
+/** False on the server and during hydration, then true. */
+export function useInBrowser() {
+  return useSyncExternalStore(() => () => {}, () => true, () => false);
 }
