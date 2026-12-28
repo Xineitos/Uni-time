@@ -91,6 +91,7 @@ function App({ uid, email }: { uid: string | null; email: string }) {
   const importer = (
     <Importer
       replacing={has}
+      guest={!uid && !!supabase}
       onRead={({ unread: missed, profile, sessions }) => edit({
         // Keep the saved name and ID if this screenshot didn't show them.
         profile: { name: profile.name || saved?.profile.name || "", studentId: profile.studentId || saved?.profile.studentId || "" },
@@ -111,10 +112,10 @@ function App({ uid, email }: { uid: string | null; email: string }) {
         />
       );
     }
-    if (page === "you") return <You name={saved?.profile.name ?? ""} email={email} signedIn={!!uid} has={has} onEdit={() => edit(saved ?? EMPTY)} onSignOut={signOut} />;
+    if (page === "you") return <You id={uid ?? "guest"} name={saved?.profile.name ?? ""} email={email} signedIn={!!uid} has={has} onEdit={() => edit(saved ?? EMPTY)} onSignOut={signOut} />;
     if (loading) return <p role="status">Loading your timetable…</p>;
     if (!has || page === "import") return importer;
-    if (page === "timetable") return <div className="stack"><h1>Timetable</h1><Schedule key={sessions.length} sessions={sessions} /></div>;
+    if (page === "timetable") return <Schedule key={sessions.length} title="Timetable" sessions={sessions} />;
     return <Today sessions={sessions} friends={uid ? friends.friends : null} />;
   }
 
@@ -122,13 +123,13 @@ function App({ uid, email }: { uid: string | null; email: string }) {
   return (
     <>
       <header className="top">
-        <a className="logo" href="#today">Uni Time</a>
+        <a className="logo" href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="9" height="18" rx="3" /><rect x="13" y="8" width="9" height="9" rx="3" /></svg>Uni Time</a>
         {!editing && <Nav page={page} requests={requests} />}
       </header>
-      <main>
+      <div className="frame"><main>
         {synced === "failed" && <p className="error" role="alert">Your account couldn&apos;t be reached, so this may be out of date. Refresh to try again.</p>}
         {content()}
-      </main>
+      </main></div>
     </>
   );
 }

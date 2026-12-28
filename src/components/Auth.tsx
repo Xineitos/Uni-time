@@ -49,7 +49,7 @@ export function Auth({ invited }: { invited: boolean }) {
   if (sent) {
     return (
       <section className="auth">
-        <h1>Check your email</h1>
+        <div className="band"><h1>Check your email</h1></div>
         <p role="status">{sent}</p>
         <button className="link" onClick={() => go("in")}>Back to sign in</button>
       </section>
@@ -57,8 +57,10 @@ export function Auth({ invited }: { invited: boolean }) {
   }
   return (
     <section className="auth">
-      <h1>{invited ? "A friend wants to share timetables" : "See your friends' timetables"}</h1>
-      <p>Sign in to add friends and find when you&apos;re all free.</p>
+      <div className="band">
+        <h1>{invited ? "A friend wants to share timetables" : "See your friends' timetables"}</h1>
+        <p>Sign in to add friends and find when you&apos;re all free.</p>
+      </div>
       <form onSubmit={submit}>
         <h2>{COPY[mode].title}</h2>
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
@@ -94,7 +96,7 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
   }
   return (
     <section className="auth">
-      <h1>Choose a new password</h1>
+      <div className="band"><h1>Choose a new password</h1></div>
       <form onSubmit={submit}>
         <label>New password (at least 8 characters)<input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error" role="alert">{error}</p>}

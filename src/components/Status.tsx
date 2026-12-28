@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { personColor } from "@/lib/colors";
 import { clock, type Moment } from "@/lib/schedule";
 import { dayName, duration, type Status } from "@/lib/status";
 import type { ClassSession } from "@/lib/types";
@@ -11,8 +11,7 @@ const nextUp = (s: ClassSession | null, now: Moment) => (s ? `Next class ${dayNa
 export function Avatar({ id, name }: { id: string; name: string }) {
   const words = name.trim().split(/\s+/);
   const initials = (words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "");
-  const hue = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  return <span className="avatar" aria-hidden="true" style={{ "--h": hue } as CSSProperties}>{initials.toUpperCase()}</span>;
+  return <span className="avatar" aria-hidden="true" style={personColor(id)}>{initials.toUpperCase()}</span>;
 }
 
 export function Progress({ since, left }: { since: number; left: number }) {
@@ -58,7 +57,7 @@ export function NowCard({ status, now }: { status: Status; now: Moment }) {
 export function StatusRow({ id, name, status, now, together, empty }: { id: string; name: string; status: Status; now: Moment; together: boolean; empty: boolean }) {
   const s = status.kind === "class" ? status.session : null;
   return (
-    <a className="person" href={`#friends/${id}`}>
+    <a className="person" data-kind={status.kind} href={`#friends/${id}`}>
       <Avatar id={id} name={name} />
       <span className="who">
         <strong>{name}</strong>

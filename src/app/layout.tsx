@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Lexend } from "next/font/google";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
+const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend" });
 
 export const metadata: Metadata = {
   title: "Uni Time",
@@ -12,12 +12,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f6f1" }, { media: "(prefers-color-scheme: dark)", color: "#0e1613" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#2a3fe0" }, { media: "(prefers-color-scheme: dark)", color: "#2230a8" }],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={lexend.variable}>
       <body>{children}</body>
     </html>
   );

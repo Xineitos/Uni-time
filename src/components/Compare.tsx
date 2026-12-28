@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Friend } from "@/lib/cloud";
+import { personColor } from "@/lib/colors";
 import { useNow } from "@/lib/now";
 import { clock, freeSlots, label, openingDate, weekStart } from "@/lib/schedule";
 import { duration } from "@/lib/status";
@@ -57,7 +58,7 @@ export function Compare({ uid, mine, friends, only }: { uid: string; mine: Class
               label="Timetables side by side"
               now={now}
               free={free}
-              columns={known.map((p) => ({ key: p.id, date, head: short(p.name), sessions: p.sessions!.filter((s) => s.date === date) }))}
+              columns={known.map((p) => ({ key: p.id, date, head: short(p.name), colorOf: () => personColor(p.id), sessions: p.sessions!.filter((s) => s.date === date) }))}
             />
           )}
         </>

@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Uni Time",
     start_url: "/",
     display: "standalone",
-    background_color: "#f4f6f1",
-    theme_color: "#14352b",
+    background_color: "#2a3fe0",
+    theme_color: "#2a3fe0",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

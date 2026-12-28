@@ -72,8 +72,10 @@ export function Editor({ initial, unread, onSave, onCancel }: { initial: Timetab
 
   return (
     <section className="editor">
-      <h1>Check your classes</h1>
-      <p>Fix anything that looks wrong before saving.</p>
+      <div className="band">
+        <h1>Check your classes</h1>
+        <p>Fix anything that looks wrong before saving.</p>
+      </div>
       {unread > 0 && (
         <p className="error" role="alert">
           {unread} {unread === 1 ? "row" : "rows"} in your screenshot couldn&apos;t be read. Compare this list with your timetable and add what&apos;s missing.

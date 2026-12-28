@@ -1,13 +1,14 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { Avatar } from "./Status";
 import { supabase } from "@/lib/supabase";
 
-export function You({ name, email, signedIn, has, onEdit, onSignOut }: {
-  name: string; email: string; signedIn: boolean; has: boolean; onEdit: () => void; onSignOut: () => Promise<void>;
+export function You({ id, name, email, signedIn, has, onEdit, onSignOut }: {
+  id: string; name: string; email: string; signedIn: boolean; has: boolean; onEdit: () => void; onSignOut: () => Promise<void>;
 }) {
   return (
     <div className="stack narrow">
-      <h1>{name || "You"}</h1>
+      <div className="band"><h1 className="with-face">{name && <Avatar id={id} name={name} />}{name || "You"}</h1></div>
       <section>
         <h2>Your timetable</h2>
         <ul className="menu">

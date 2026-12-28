@@ -6,7 +6,7 @@ import type { ClassSession } from "@/lib/types";
 export const place = (s: ClassSession) =>
   s.mode === "online" ? "Online" : [s.mode === "in-person" ? "In person" : "Format not set", s.room].filter(Boolean).join(", ");
 
-interface Column { key: string; date: string; head: ReactNode; sessions: ClassSession[] }
+interface Column { key: string; date: string; head: ReactNode; sessions: ClassSession[]; colorOf: (s: ClassSession) => CSSProperties }
 
 export function TimeGrid({ label, columns, now, free = [] }: { label: string; columns: Column[]; now: Moment; free?: Slot[] }) {
   const [open, setOpen] = useState<ClassSession | null>(null);
@@ -36,7 +36,7 @@ export function TimeGrid({ label, columns, now, free = [] }: { label: string; co
                   data-on={s.date === now.date && minutes(s.start) <= now.minute && now.minute < minutes(s.end)}
                   aria-label={`${s.start} to ${s.end}, ${s.code} ${s.title}, ${place(s)}`}
                   onClick={() => setOpen(s)}
-                  style={{ ...span(minutes(s.start), minutes(s.end)), left: `${(lane / lanes) * 100}%`, width: `calc(${100 / lanes}% - 3px)` }}
+                  style={{ ...c.colorOf(s), ...span(minutes(s.start), minutes(s.end)), left: `${(lane / lanes) * 100}%`, width: `calc(${100 / lanes}% - 3px)` }}
                 >
                   <strong>{s.code || s.title}</strong>
                   <span>{s.mode === "online" ? "Online" : s.room || "No room"}</span>

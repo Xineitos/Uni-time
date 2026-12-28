@@ -2,8 +2,9 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ParsedScreenshot } from "@/lib/parse";
 import { readScreenshots } from "@/lib/ocr";
+import { Example } from "./Example";
 
-export function Importer({ replacing, onRead, onManual }: { replacing: boolean; onRead: (r: ParsedScreenshot) => void; onManual: () => void }) {
+export function Importer({ replacing, guest, onRead, onManual }: { replacing: boolean; guest: boolean; onRead: (r: ParsedScreenshot) => void; onManual: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -63,7 +64,8 @@ export function Importer({ replacing, onRead, onManual }: { replacing: boolean; 
   }, []);
 
   return (
-    <section className="importer">
+    <section className="importer band">
+      <div>
       <h1>{replacing ? "Add a new screenshot" : "Know where to be, and who’s free."}</h1>
       <p>Screenshot your Module Timetable from the UTech student portal. Add more than one if it doesn&apos;t fit on a single screen.</p>
       {replacing && <p className="notice">Saving a new one replaces the timetable you have now.</p>}
@@ -82,11 +84,15 @@ export function Importer({ replacing, onRead, onManual }: { replacing: boolean; 
             e.target.value = "";
           }}
         />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M12 16V9M8.8 12 12 8.8l3.2 3.2" /></svg>
         <strong role="status">{busy ? `Reading your classes… ${Math.round(progress * 100)}%` : dragging ? "Drop to add" : "Drag or paste your screenshot here"}</strong>
         <span>{busy ? "This usually takes a few seconds." : "Or click to choose files. The image stays on your device."}</span>
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="link" onClick={onManual} disabled={busy}>{replacing ? "Edit my classes instead" : "Type my classes in instead"}</button>
+      {guest && !replacing && <p>Already have an account? <a className="link" href="#friends">Sign in</a></p>}
+      </div>
+      {!replacing && <Example />}
     </section>
   );
 }
