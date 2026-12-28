@@ -104,9 +104,28 @@ it("opens invite links, and accepts when both people ask", async () => {
   expect(await canSee(ana, "timetables", "owner", cat)).toBe(true);
 });
 
+it("erases everything when someone deletes their account, and nobody else's", async () => {
+  const dan = await person("Dan", "4444444");
+  await dan.db.rpc("request_friend", { target: ben.id });
+  await ben.db.rpc("accept_friend", { target: dan.id });
+  expect((await dan.db.rpc("delete_my_account")).error).toBeNull();
+
+  for (const [table, column] of [["profiles", "id"], ["private_details", "id"], ["timetables", "owner"], ["friendships", "requester"]]) {
+    const { data, error } = await admin.from(table).select().eq(column, dan.id);
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  }
+  expect((await admin.auth.admin.getUserById(dan.id)).data.user).toBeNull();
+  // Their old sign-in can't put data back.
+  expect((await dan.db.from("timetables").insert({ owner: dan.id, sessions: [] })).error).not.toBeNull();
+  expect(await canSee(ben, "timetables", "owner", ben)).toBe(true);
+  people.splice(people.indexOf(dan), 1);
+});
+
 it("gives nothing to people who are signed out", async () => {
   const anon = createClient(url, publishable, options);
   for (const t of ["profiles", "private_details", "timetables", "friendships"]) expect((await anon.from(t).select()).data ?? []).toEqual([]);
   expect((await anon.rpc("search_people", { term: tag })).error).not.toBeNull();
   expect((await anon.rpc("request_friend", { target: ana.id })).error).not.toBeNull();
+  expect((await anon.rpc("delete_my_account")).error).not.toBeNull();
 });

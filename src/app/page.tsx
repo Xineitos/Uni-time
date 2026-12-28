@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Account } from "@/components/Account";
 import { Auth, NewPassword } from "@/components/Auth";
 import { Editor } from "@/components/Editor";
 import { Friends } from "@/components/Friends";
@@ -17,7 +18,7 @@ export default function Home() {
   if (!useInBrowser() || session === undefined) return <main aria-busy="true" />;
   if (recovering) return <main><NewPassword onDone={doneRecovering} /></main>;
   const uid = session?.user.id ?? null;
-  return <App key={uid ?? "guest"} uid={uid} />;
+  return <App key={uid ?? "guest"} uid={uid} email={session?.user.email ?? ""} />;
 }
 
 /** Fetches the account's timetable, or moves one made before signing in into the new account. */
@@ -31,10 +32,10 @@ async function sync(uid: string) {
   storeTimetable(null, null);
 }
 
-function App({ uid }: { uid: string | null }) {
+function App({ uid, email }: { uid: string | null; email: string }) {
   const saved = useTimetable(uid);
   const [invite, setInvite] = useState(() => (supabase ? new URLSearchParams(location.search).get("add") : null));
-  const [page, setPage] = useState<"timetable" | "friends">(invite ? "friends" : "timetable");
+  const [page, setPage] = useState<"timetable" | "friends" | "account">(invite ? "friends" : "timetable");
   const [draft, setDraft] = useState<Timetable | null>(null);
   const [unread, setUnread] = useState(0);
   const [importing, setImporting] = useState(false);
@@ -72,7 +73,7 @@ function App({ uid }: { uid: string | null }) {
           <nav aria-label="Main">
             <button className="tab" aria-pressed={page === "timetable"} onClick={() => setPage("timetable")}>Timetable</button>
             <button className="tab" aria-pressed={page === "friends"} onClick={() => setPage("friends")}>Friends</button>
-            {uid && <button className="link" onClick={signOut}>Sign out</button>}
+            {uid && <button className="tab" aria-pressed={page === "account"} onClick={() => setPage("account")}>Account</button>}
           </nav>
         )}
       </header>
@@ -80,6 +81,8 @@ function App({ uid }: { uid: string | null }) {
         {synced === "failed" && <p className="error" role="alert">Your account couldn&apos;t be reached, so this may be out of date. Refresh to try again.</p>}
         {draft ? (
           <Editor initial={draft} unread={unread} onCancel={() => setDraft(null)} onSave={save} />
+        ) : page === "account" && uid ? (
+          <Account email={email} onSignOut={signOut} onDeleted={signOut} />
         ) : page === "friends" && supabase ? (
           uid ? (
             <Friends uid={uid} mine={saved?.sessions ?? []} hasName={loading || !!saved?.profile.name.trim()} invite={invite} onInviteDone={closeInvite} />
